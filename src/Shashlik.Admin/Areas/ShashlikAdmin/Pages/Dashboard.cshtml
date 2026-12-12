@@ -1,0 +1,65 @@
+@page
+@model Shashlik.Admin.Areas.ShashlikAdmin.Pages.DashboardModel
+@inject IOptions<ShashlikAdminOptions> AdminOptions
+@{
+    ViewData["Title"] = "仪表盘";
+    var prefix = "/" + AdminOptions.Value.NormalizedPrefix;
+}
+
+<div class="sa-page-header">
+    <div>
+        <h1 class="sa-page-title">仪表盘</h1>
+        <p class="sa-page-desc">欢迎使用 Shashlik.Admin —— 基于 Razor Pages 与 Iframe-Tabs 的 .NET 后台框架</p>
+    </div>
+</div>
+
+<div class="sa-stats">
+    <div class="sa-stat-card">
+        <div class="sa-stat-label">管理员总数</div>
+        <div class="sa-stat-value">@Model.UserCount</div>
+    </div>
+    <div class="sa-stat-card">
+        <div class="sa-stat-label">角色总数</div>
+        <div class="sa-stat-value">@Model.RoleCount</div>
+    </div>
+    <div class="sa-stat-card">
+        <div class="sa-stat-label">已注册资源</div>
+        <div class="sa-stat-value">@Model.Resources.Count</div>
+    </div>
+    <div class="sa-stat-card">
+        <div class="sa-stat-label">操作日志</div>
+        <div class="sa-stat-value">@Model.LogCount</div>
+    </div>
+</div>
+
+<div class="sa-card">
+    <div class="sa-card-header">
+        <span>已注册的后台资源（AdminResource）</span>
+    </div>
+    <div class="sa-table-wrap">
+        <table class="sa-table">
+            <thead>
+                <tr>
+                    <th>名称</th>
+                    <th>路由标识 (Slug)</th>
+                    <th>说明</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var res in Model.Resources)
+                {
+                    <tr>
+                        <td><strong>@res.Title</strong></td>
+                        <td><code>@prefix/@res.Slug</code></td>
+                        <td style="color:var(--sa-muted);">@(res.Description ?? "-")</td>
+                        <td>
+                            <a class="sa-btn sa-btn-sm sa-btn-primary" href="@prefix/@res.Slug"
+                               data-sa-action data-sa-mode="NewTab" data-sa-title="@res.Title">进入管理</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

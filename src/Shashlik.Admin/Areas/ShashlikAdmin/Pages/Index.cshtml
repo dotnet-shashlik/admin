@@ -1,0 +1,157 @@
+@page
+@model Shashlik.Admin.Areas.ShashlikAdmin.Pages.IndexModel
+@inject IOptions<ShashlikAdminOptions> AdminOptions
+@inject IAdminMenuService MenuService
+@{
+    Layout = null;
+    var opts = AdminOptions.Value;
+    var prefix = "/" + opts.NormalizedPrefix;
+    var menuTree = await MenuService.GetMenuTreeAsync();
+    var displayName = User.FindFirst("DisplayName")?.Value ?? User.Identity?.Name ?? "Admin";
+    var avatarChar = !string.IsNullOrEmpty(displayName) ? displayName[0].ToString().ToUpperInvariant() : "A";
+
+    string BuildHref(string? uri)
+    {
+        if (string.IsNullOrEmpty(uri)) return $"{prefix}/dashboard";
+        if (uri.StartsWith("/") || uri.StartsWith("http://") || uri.StartsWith("https://")) return uri;
+        return $"{prefix}/{uri.TrimStart('/')}";
+    }
+}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@opts.Title</title>
+    <link rel="stylesheet" href="/_content/Shashlik.Admin/css/shashlik-admin.css" />
+</head>
+<body class="sa-shell-body">
+    <div id="sa-shell" class="sa-shell">
+        <aside class="sa-sidebar">
+            <a class="sa-brand" href="@prefix">
+                <span class="sa-brand-logo">S</span>
+                <span class="sa-brand-text">@opts.LogoText</span>
+            </a>
+            <nav class="sa-nav">
+                @foreach (var node in menuTree)
+                {
+                    if (node.Children.Count > 0)
+                    {
+                        <div class="sa-nav-folder open">
+                            <div class="sa-nav-parent" title="@node.Menu.Title">
+                                <span class="sa-nav-parent-left">
+                                    @AdminIcons.Render(node.Menu.Icon, 16)
+                                    <span class="sa-nav-text">@node.Menu.Title</span>
+                                </span>
+                                <svg class="sa-nav-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+                            </div>
+                            <div class="sa-nav-children">
+                                @foreach (var child in node.Children)
+                                {
+                                    var href = BuildHref(child.Menu.Uri);
+                                    <a class="sa-nav-item" href="@href" data-tab-url="@href" data-tab-title="@child.Menu.Title" title="@child.Menu.Title">
+                                        @AdminIcons.Render(child.Menu.Icon, 15)
+                                        <span class="sa-nav-text">@child.Menu.Title</span>
+                                    </a>
+                                }
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        var href = BuildHref(node.Menu.Uri);
+                        var isHome = string.IsNullOrEmpty(node.Menu.Uri);
+                        <a class="sa-nav-item" href="@href" data-tab-url="@href" data-tab-title="@node.Menu.Title" data-tab-pinned="@(isHome ? "true" : "false")" title="@node.Menu.Title">
+                            @AdminIcons.Render(node.Menu.Icon, 16)
+                            <span class="sa-nav-text">@node.Menu.Title</span>
+                        </a>
+                    }
+                }
+            </nav>
+        </aside>
+
+        <div class="sa-main">
+            <header class="sa-topbar">
+                <div class="sa-topbar-left">
+                    <button id="sa-sidebar-toggle" type="button" class="sa-icon-btn" title="折叠/展开菜单">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+                    </button>
+                    <button type="button" class="sa-icon-btn" data-tab-cmd="refresh" title="刷新当前标签页">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                    </button>
+                </div>
+                <div class="sa-user-bar">
+                    <button type="button" class="sa-icon-btn" data-tab-cmd="fullscreen" title="全屏切换 (ESC退出)">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+                    </button>
+                    <span class="sa-avatar">@avatarChar</span>
+                    <span><strong>@displayName</strong></span>
+                    <form method="post" action="@prefix/logout" style="margin:0;">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="sa-btn sa-btn-sm">退出</button>
+                    </form>
+                </div>
+            </header>
+
+            <div class="sa-tabs-bar">
+                <button id="sa-tabs-left" type="button" class="sa-tabs-ctrl left" title="向左滚动">‹</button>
+                <div id="sa-tabs-scroll" class="sa-tabs-scroll">
+                    <ul id="sa-tabs-list" class="sa-tabs-list"></ul>
+                </div>
+                <button id="sa-tabs-right" type="button" class="sa-tabs-ctrl right" title="向右滚动">›</button>
+                <div class="sa-tabs-dropdown">
+                    <button id="sa-tabs-dropdown-btn" type="button" class="sa-tabs-dropdown-btn">
+                        页签操作 ▾
+                    </button>
+                    <div id="sa-tabs-dropdown-menu" class="sa-dropdown-menu">
+                        <button type="button" class="sa-dropdown-item" data-tab-cmd="refresh">刷新当前</button>
+                        <button type="button" class="sa-dropdown-item" data-tab-cmd="new-window">新窗口打开</button>
+                        <button type="button" class="sa-dropdown-item" data-tab-cmd="fullscreen">全屏 / 退出全屏</button>
+                        <div class="sa-dropdown-divider"></div>
+                        <button type="button" class="sa-dropdown-item" data-tab-cmd="close">关闭当前</button>
+                        <button type="button" class="sa-dropdown-item" data-tab-cmd="close-others">关闭其他</button>
+                        <button type="button" class="sa-dropdown-item" data-tab-cmd="close-left">关闭左侧</button>
+                        <button type="button" class="sa-dropdown-item" data-tab-cmd="close-right">关闭右侧</button>
+                        <button type="button" class="sa-dropdown-item" data-tab-cmd="close-all">关闭全部</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="sa-iframe-stage" class="sa-iframe-stage"></div>
+        </div>
+    </div>
+
+    <div id="sa-context-menu" class="sa-context-menu">
+        <button type="button" class="sa-dropdown-item" data-tab-cmd="refresh">刷新当前</button>
+        <button type="button" class="sa-dropdown-item" data-tab-cmd="new-window">新窗口打开</button>
+        <div class="sa-dropdown-divider"></div>
+        <button type="button" class="sa-dropdown-item" data-tab-cmd="close">关闭当前</button>
+        <button type="button" class="sa-dropdown-item" data-tab-cmd="close-others">关闭其他</button>
+        <button type="button" class="sa-dropdown-item" data-tab-cmd="close-left">关闭左侧</button>
+        <button type="button" class="sa-dropdown-item" data-tab-cmd="close-right">关闭右侧</button>
+        <button type="button" class="sa-dropdown-item" data-tab-cmd="close-all">关闭全部</button>
+    </div>
+
+    <div id="sa-modal-backdrop" class="sa-modal-backdrop">
+        <div id="sa-modal-dialog" class="sa-modal-dialog">
+            <div class="sa-modal-header">
+                <span id="sa-modal-title" class="sa-modal-title">操作</span>
+                <button id="sa-modal-close" type="button" class="sa-modal-close" title="关闭">×</button>
+            </div>
+            <div class="sa-modal-body">
+                <iframe id="sa-modal-iframe" class="sa-modal-iframe" src="about:blank"></iframe>
+            </div>
+        </div>
+    </div>
+
+    <div id="sa-toast-container" class="sa-toast-container"></div>
+
+    <script src="/_content/Shashlik.Admin/js/shashlik-tabs.js"></script>
+    <script>
+        window.ShashlikTabs.initShell({
+            homeUrl: '@prefix/dashboard',
+            homeTitle: '@Html.Raw(System.Text.Encodings.Web.JavaScriptEncoder.Default.Encode(opts.IframeTabs.HomeTitle))'
+        });
+    </script>
+</body>
+</html>

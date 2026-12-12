@@ -1,0 +1,86 @@
+@model (List<FormFieldDefinition> Fields, Dictionary<string, string?> Values, Dictionary<string, string> Errors)
+
+@foreach (var field in Model.Fields)
+{
+    Model.Values.TryGetValue(field.Name, out var val);
+    val ??= field.DefaultValue ?? string.Empty;
+    Model.Errors.TryGetValue(field.Name, out var error);
+
+    if (field.FieldType == FormFieldType.Hidden)
+    {
+        <input type="hidden" name="@field.Name" value="@val" />
+        continue;
+    }
+
+    <div class="sa-form-group">
+        @if (field.FieldType == FormFieldType.Switch)
+        {
+            var isChecked = val.Equals("true", StringComparison.OrdinalIgnoreCase) || val == "1";
+            <label class="sa-form-label" style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                <input type="hidden" name="@field.Name" value="false" />
+                <input type="checkbox" name="@field.Name" value="true" checked="@isChecked" disabled="@field.IsReadOnly" />
+                <span>@field.Label</span>
+            </label>
+        }
+        else
+        {
+            <label class="sa-form-label" for="field_@field.Name">
+                @field.Label
+                @if (field.IsRequired)
+                {
+                    <span class="req">*</span>
+                }
+            </label>
+
+            @switch (field.FieldType)
+            {
+                case FormFieldType.Textarea:
+                    <textarea id="field_@field.Name" name="@field.Name" class="sa-textarea sa-form-control" rows="4"
+                              placeholder="@field.Placeholder" readonly="@field.IsReadOnly">@val</textarea>
+                    break;
+                case FormFieldType.Select:
+                    <select id="field_@field.Name" name="@field.Name" class="sa-select sa-form-control" disabled="@field.IsReadOnly">
+                        @foreach (var opt in field.Options)
+                        {
+                            <option value="@opt.Key" selected="@(opt.Key == val)">@opt.Value</option>
+                        }
+                    </select>
+                    break;
+                case FormFieldType.Password:
+                    <input id="field_@field.Name" name="@field.Name" type="password" class="sa-input sa-form-control"
+                           placeholder="@field.Placeholder" autocomplete="new-password" readonly="@field.IsReadOnly" />
+                    break;
+                case FormFieldType.Number:
+                    <input id="field_@field.Name" name="@field.Name" type="number" step="1" value="@val"
+                           class="sa-input sa-form-control" placeholder="@field.Placeholder" readonly="@field.IsReadOnly" />
+                    break;
+                case FormFieldType.Decimal:
+                    <input id="field_@field.Name" name="@field.Name" type="number" step="0.01" value="@val"
+                           class="sa-input sa-form-control" placeholder="@field.Placeholder" readonly="@field.IsReadOnly" />
+                    break;
+                case FormFieldType.Date:
+                    <input id="field_@field.Name" name="@field.Name" type="date" value="@val"
+                           class="sa-input sa-form-control" readonly="@field.IsReadOnly" />
+                    break;
+                case FormFieldType.DateTime:
+                    <input id="field_@field.Name" name="@field.Name" type="datetime-local" value="@val"
+                           class="sa-input sa-form-control" readonly="@field.IsReadOnly" />
+                    break;
+                default:
+                    <input id="field_@field.Name" name="@field.Name" type="text" value="@val"
+                           class="sa-input sa-form-control" placeholder="@field.Placeholder"
+                           maxlength="@field.MaxLength" readonly="@field.IsReadOnly" />
+                    break;
+            }
+        }
+
+        @if (!string.IsNullOrEmpty(field.HelpText))
+        {
+            <div class="sa-form-help">@field.HelpText</div>
+        }
+        @if (!string.IsNullOrEmpty(error))
+        {
+            <div class="sa-form-error">@error</div>
+        }
+    </div>
+}

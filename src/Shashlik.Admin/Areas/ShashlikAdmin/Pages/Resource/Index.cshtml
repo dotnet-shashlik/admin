@@ -1,0 +1,188 @@
+@page
+@model Shashlik.Admin.Areas.ShashlikAdmin.Pages.Resource.IndexModel
+@inject IOptions<ShashlikAdminOptions> AdminOptions
+@{
+    ViewData["Title"] = Model.AdminResource.Title;
+    var prefix = "/" + AdminOptions.Value.NormalizedPrefix;
+    var baseUrl = $"{prefix}/{Model.AdminResource.Slug}";
+    var isEmbed = HttpContext.Request.Query["_embed"] == "1";
+    var embedSuffix = isEmbed ? "&_embed=1" : "";
+    var embedQuery = isEmbed ? "?_embed=1" : "";
+    var grid = Model.Grid;
+
+    string BuildQueryUrl(int page, string? sortBy = null, bool? sortDesc = null)
+    {
+        var qs = new List<string> { $"page={page}" };
+        if (isEmbed) qs.Add("_embed=1");
+        var sb = sortBy ?? grid.SortBy;
+        var sd = sortDesc ?? grid.SortDesc;
+        if (!string.IsNullOrEmpty(sb))
+        {
+            qs.Add($"sortBy={Uri.EscapeDataString(sb)}");
+            qs.Add($"sortDesc={sd.ToString().ToLowerInvariant()}");
+        }
+        if (!string.IsNullOrWhiteSpace(Model.Keyword))
+        {
+            qs.Add($"keyword={Uri.EscapeDataString(Model.Keyword)}");
+        }
+        foreach (var kv in Model.FilterValues)
+        {
+            if (!string.IsNullOrWhiteSpace(kv.Value))
+            {
+                qs.Add($"f_{Uri.EscapeDataString(kv.Key)}={Uri.EscapeDataString(kv.Value)}");
+            }
+        }
+        return $"{baseUrl}?{string.Join("&", qs)}";
+    }
+}
+
+<div class="sa-page-header">
+    <div>
+        <h1 class="sa-page-title">@Model.AdminResource.Title</h1>
+        @if (!string.IsNullOrEmpty(Model.AdminResource.Description))
+        {
+            <p class="sa-page-desc">@Model.AdminResource.Description</p>
+        }
+    </div>
+    @if (Model.AdminResource.CanCreate)
+    {
+        <a class="sa-btn sa-btn-primary" href="@baseUrl/create"
+           data-sa-action data-sa-title="新增 @Model.AdminResource.Title">+ 新增</a>
+    }
+</div>
+
+<div class="sa-card">
+    @if (grid.HasSearchableColumns || grid.Filters.Count > 0)
+    {
+        <form method="get" action="@baseUrl" class="sa-toolbar">
+            @if (isEmbed)
+            {
+                <input type="hidden" name="_embed" value="1" />
+            }
+            @if (grid.HasSearchableColumns)
+            {
+                <input type="text" name="keyword" value="@Model.Keyword" class="sa-input" placeholder="搜索关键词..." />
+            }
+            @foreach (var f in grid.Filters)
+            {
+                Model.FilterValues.TryGetValue(f.Name, out var fVal);
+                if (f.Options != null && f.Options.Count > 0)
+                {
+                    <select name="f_@f.Name" class="sa-select">
+                        <option value="">全部@(f.Label)</option>
+                        @foreach (var opt in f.Options)
+                        {
+                            <option value="@opt.Key" selected="@(opt.Key == fVal)">@opt.Value</option>
+                        }
+                    </select>
+                }
+                else
+                {
+                    <input type="text" name="f_@f.Name" value="@fVal" class="sa-input" placeholder="@f.Label" />
+                }
+            }
+            <button type="submit" class="sa-btn sa-btn-primary">筛选</button>
+            <a href="@baseUrl@embedQuery" class="sa-btn">重置</a>
+        </form>
+    }
+
+    <div class="sa-table-wrap">
+        <table class="sa-table">
+            <thead>
+                <tr>
+                    @foreach (var col in grid.Columns)
+                    {
+                        <th>
+                            @if (col.IsSortable)
+                            {
+                                var isCurrent = string.Equals(grid.SortBy, col.Name, StringComparison.OrdinalIgnoreCase);
+                                var nextDesc = isCurrent ? !grid.SortDesc : true;
+                                var arrow = isCurrent ? (grid.SortDesc ? " ↓" : " ↑") : "";
+                                <a href="@BuildQueryUrl(1, col.Name, nextDesc)" style="color:inherit;">@col.Label@arrow</a>
+                            }
+                            else
+                            {
+                                @col.Label
+                            }
+                        </th>
+                    }
+                    <th style="width:1%;">操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (grid.Rows.Count == 0)
+                {
+                    <tr>
+                        <td colspan="@(grid.Columns.Count + 1)" style="text-align:center; padding:32px; color:var(--sa-muted);">
+                            暂无数据
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var row in grid.Rows)
+                    {
+                        <tr>
+                            @foreach (var cell in row.Cells)
+                            {
+                                <td>
+                                    @if (!string.IsNullOrEmpty(cell.BadgeColor))
+                                    {
+                                        <span class="sa-badge sa-badge-@cell.BadgeColor">@cell.Text</span>
+                                    }
+                                    else
+                                    {
+                                        @cell.Text
+                                    }
+                                </td>
+                            }
+                            <td>
+                                <div class="sa-actions">
+                                    @if (Model.AdminResource.CanShow)
+                                    {
+                                        <a class="sa-btn sa-btn-sm" href="@baseUrl/detail/@row.Key"
+                                           data-sa-action data-sa-title="@Model.AdminResource.Title 详情 #@row.Key">详情</a>
+                                    }
+                                    @if (Model.AdminResource.CanEdit)
+                                    {
+                                        <a class="sa-btn sa-btn-sm" href="@baseUrl/edit/@row.Key"
+                                           data-sa-action data-sa-title="编辑 @Model.AdminResource.Title #@row.Key">编辑</a>
+                                    }
+                                    @if (Model.AdminResource.CanDelete)
+                                    {
+                                        <form method="post" action="@baseUrl?handler=Delete&id=@row.Key@embedSuffix" style="margin:0;"
+                                              onsubmit="return confirm('确认删除这条记录吗？');">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="sa-btn sa-btn-sm sa-btn-danger">删除</button>
+                                        </form>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="sa-pagination">
+        <div>共 <strong>@grid.TotalCount</strong> 条记录，第 @grid.Page / @Math.Max(1, grid.TotalPages) 页</div>
+        @if (grid.TotalPages > 1)
+        {
+            <div class="sa-page-links">
+                @if (grid.Page > 1)
+                {
+                    <a class="sa-btn sa-btn-sm" href="@BuildQueryUrl(grid.Page - 1)">上一页</a>
+                }
+                @for (var p = Math.Max(1, grid.Page - 2); p <= Math.Min(grid.TotalPages, grid.Page + 2); p++)
+                {
+                    <a class="sa-btn sa-btn-sm @(p == grid.Page ? "sa-btn-primary" : "")" href="@BuildQueryUrl(p)">@p</a>
+                }
+                @if (grid.Page < grid.TotalPages)
+                {
+                    <a class="sa-btn sa-btn-sm" href="@BuildQueryUrl(grid.Page + 1)">下一页</a>
+                }
+            </div>
+        }
+    </div>
+</div>

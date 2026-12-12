@@ -1,0 +1,37 @@
+@page
+@model Shashlik.Admin.Areas.ShashlikAdmin.Pages.Resource.EditModel
+@inject IOptions<ShashlikAdminOptions> AdminOptions
+@{
+    ViewData["Title"] = $"编辑{Model.AdminResource.Title}";
+    var isEmbed = HttpContext.Request.Query["_embed"] == "1";
+    var isPopup = HttpContext.Request.Query["_popup"] == "1";
+    var baseUrl = $"/{AdminOptions.Value.NormalizedPrefix}/{Model.AdminResource.Slug}" + (isEmbed ? "?_embed=1" : "");
+}
+
+@if (!isPopup)
+{
+    <div class="sa-page-header">
+        <div>
+            <h1 class="sa-page-title">编辑 @Model.AdminResource.Title #@Model.RecordId</h1>
+        </div>
+        <a class="sa-btn" href="@baseUrl">返回列表</a>
+    </div>
+}
+
+@if (!string.IsNullOrEmpty(Model.ErrorMessage))
+{
+    <div class="sa-alert sa-alert-danger">@Model.ErrorMessage</div>
+}
+
+<div class="sa-card">
+    <div class="sa-card-body">
+        <form method="post">
+            @Html.AntiForgeryToken()
+            <partial name="../Shared/_FormFields" model="(Model.Fields, Model.Values, Model.Errors)" />
+            <div style="margin-top:20px; display:flex; gap:10px;">
+                <button type="submit" class="sa-btn sa-btn-primary">保存修改</button>
+                <a class="sa-btn" href="@baseUrl" data-sa-cancel>取消</a>
+            </div>
+        </form>
+    </div>
+</div>

@@ -1,0 +1,131 @@
+@inject IOptions<ShashlikAdminOptions> AdminOptions
+@inject IAdminMenuService MenuService
+@{
+    var opts = AdminOptions.Value;
+    var prefix = "/" + opts.NormalizedPrefix;
+    var isEmbed = Context.Request.Query["_embed"] == "1";
+    var isPopup = Context.Request.Query["_popup"] == "1";
+}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@(ViewData["Title"] != null ? $"{ViewData["Title"]} - {opts.Title}" : opts.Title)</title>
+    <link rel="stylesheet" href="/_content/Shashlik.Admin/css/shashlik-admin.css" />
+</head>
+@if (isEmbed)
+{
+    <body class="sa-embed-body">
+        <main class="sa-content" style="@(isPopup ? "padding:16px 20px;" : "")">
+            @if (TempData["AdminSuccess"] is string okMsg)
+            {
+                <div class="sa-alert sa-alert-success">@okMsg</div>
+            }
+            @if (TempData["AdminError"] is string errMsg)
+            {
+                <div class="sa-alert sa-alert-danger">@errMsg</div>
+            }
+            @RenderBody()
+        </main>
+        <script src="/_content/Shashlik.Admin/js/shashlik-tabs.js"></script>
+        <script>
+            window.ShashlikTabs.bindEmbedActions(
+                '@opts.IframeTabs.ActionMode',
+                '@opts.IframeTabs.PopupWidth',
+                '@opts.IframeTabs.PopupHeight'
+            );
+        </script>
+    </body>
+}
+else
+{
+    var currentPath = Context.Request.Path.Value?.TrimEnd('/') ?? "";
+    var menuTree = await MenuService.GetMenuTreeAsync();
+    var displayName = User.FindFirst("DisplayName")?.Value ?? User.Identity?.Name ?? "Admin";
+    var avatarChar = !string.IsNullOrEmpty(displayName) ? displayName[0].ToString().ToUpperInvariant() : "A";
+
+    string BuildHref(string? uri)
+    {
+        if (string.IsNullOrEmpty(uri)) return $"{prefix}/dashboard";
+        if (uri.StartsWith("/") || uri.StartsWith("http://") || uri.StartsWith("https://")) return uri;
+        return $"{prefix}/{uri.TrimStart('/')}";
+    }
+
+    <body class="sa-shell-body">
+        <div class="sa-shell">
+            <aside class="sa-sidebar">
+                <a class="sa-brand" href="@prefix">
+                    <span class="sa-brand-logo">S</span>
+                    <span class="sa-brand-text">@opts.LogoText</span>
+                </a>
+                <nav class="sa-nav">
+                    @foreach (var node in menuTree)
+                    {
+                        if (node.Children.Count > 0)
+                        {
+                            <div class="sa-nav-folder open">
+                                <div class="sa-nav-parent">
+                                    <span class="sa-nav-parent-left">
+                                        @AdminIcons.Render(node.Menu.Icon, 16)
+                                        <span class="sa-nav-text">@node.Menu.Title</span>
+                                    </span>
+                                </div>
+                                <div class="sa-nav-children">
+                                    @foreach (var child in node.Children)
+                                    {
+                                        var href = BuildHref(child.Menu.Uri);
+                                        var isActive = currentPath.Equals(href.TrimEnd('/'), StringComparison.OrdinalIgnoreCase)
+                                            || currentPath.StartsWith(href.TrimEnd('/') + "/", StringComparison.OrdinalIgnoreCase);
+                                        <a class="sa-nav-item @(isActive ? "active" : "")" href="@href">
+                                            @AdminIcons.Render(child.Menu.Icon, 15)
+                                            <span class="sa-nav-text">@child.Menu.Title</span>
+                                        </a>
+                                    }
+                                </div>
+                            </div>
+                        }
+                        else
+                        {
+                            var href = BuildHref(node.Menu.Uri);
+                            var isActive = currentPath.Equals(href.TrimEnd('/'), StringComparison.OrdinalIgnoreCase);
+                            <a class="sa-nav-item @(isActive ? "active" : "")" href="@href">
+                                @AdminIcons.Render(node.Menu.Icon, 16)
+                                <span class="sa-nav-text">@node.Menu.Title</span>
+                            </a>
+                        }
+                    }
+                </nav>
+            </aside>
+
+            <div class="sa-main" style="overflow-y:auto;">
+                <header class="sa-topbar">
+                    <div class="sa-topbar-left">
+                        <strong>@(ViewData["Title"] ?? "控制台")</strong>
+                    </div>
+                    <div class="sa-user-bar">
+                        <span class="sa-avatar">@avatarChar</span>
+                        <span><strong>@displayName</strong></span>
+                        <form method="post" action="@prefix/logout" style="margin:0;">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="sa-btn sa-btn-sm">退出</button>
+                        </form>
+                    </div>
+                </header>
+
+                <main class="sa-content">
+                    @if (TempData["AdminSuccess"] is string okMsg)
+                    {
+                        <div class="sa-alert sa-alert-success">@okMsg</div>
+                    }
+                    @if (TempData["AdminError"] is string errMsg)
+                    {
+                        <div class="sa-alert sa-alert-danger">@errMsg</div>
+                    }
+                    @RenderBody()
+                </main>
+            </div>
+        </div>
+    </body>
+}
+</html>

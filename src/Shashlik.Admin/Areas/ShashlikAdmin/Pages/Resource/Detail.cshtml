@@ -1,0 +1,47 @@
+@page
+@model Shashlik.Admin.Areas.ShashlikAdmin.Pages.Resource.DetailModel
+@inject IOptions<ShashlikAdminOptions> AdminOptions
+@{
+    ViewData["Title"] = $"{Model.AdminResource.Title}详情";
+    var isEmbed = HttpContext.Request.Query["_embed"] == "1";
+    var isPopup = HttpContext.Request.Query["_popup"] == "1";
+    var baseUrl = $"/{AdminOptions.Value.NormalizedPrefix}/{Model.AdminResource.Slug}";
+    var listUrl = baseUrl + (isEmbed ? "?_embed=1" : "");
+}
+
+@if (!isPopup)
+{
+    <div class="sa-page-header">
+        <div>
+            <h1 class="sa-page-title">@Model.AdminResource.Title 详情 #@Model.RecordId</h1>
+        </div>
+        <div class="sa-actions">
+            @if (Model.AdminResource.CanEdit)
+            {
+                <a class="sa-btn sa-btn-primary" href="@baseUrl/edit/@Model.RecordId">编辑</a>
+            }
+            <a class="sa-btn" href="@listUrl">返回列表</a>
+        </div>
+    </div>
+}
+
+<div class="sa-card">
+    <div class="sa-card-body">
+        <div class="sa-detail-list">
+            @foreach (var item in Model.DetailFields)
+            {
+                <div class="sa-detail-label">@item.Label</div>
+                <div>
+                    @if (!string.IsNullOrEmpty(item.BadgeColor))
+                    {
+                        <span class="sa-badge sa-badge-@item.BadgeColor">@item.Text</span>
+                    }
+                    else
+                    {
+                        @(string.IsNullOrEmpty(item.Text) ? "-" : item.Text)
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>

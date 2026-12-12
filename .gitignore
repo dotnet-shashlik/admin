@@ -1,0 +1,24 @@
+# .NET build artifacts
+bin/
+obj/
+out/
+*.dll
+*.exe
+*.pdb
+*.nupkg
+
+# IDE & Editor
+.vs/
+.idea/
+*.user
+*.suo
+*.DotSettings.user
+
+# Local SQLite Demo Databases
+*.db
+*.db-shm
+*.db-wal
+
+# OS
+Thumbs.db
+.DS_Store

@@ -1,0 +1,54 @@
+@page
+@model Shashlik.Admin.Areas.ShashlikAdmin.Pages.LoginModel
+@inject IOptions<ShashlikAdminOptions> AdminOptions
+@{
+    Layout = null;
+    var opts = AdminOptions.Value;
+}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>登录 - @opts.Title</title>
+    <link rel="stylesheet" href="/_content/Shashlik.Admin/css/shashlik-admin.css" />
+    @if (opts.IframeTabs.ForceLoginInTop)
+    {
+        <script>
+            if (window.self !== window.top) {
+                window.top.location.href = window.location.href;
+            }
+        </script>
+    }
+</head>
+<body>
+    <div class="sa-login-wrap">
+        <div class="sa-login-card">
+            <h2 style="margin:0 0 6px; text-align:center;">@opts.LogoText</h2>
+            <p style="margin:0 0 24px; text-align:center; color:var(--sa-muted); font-size:13px;">后台管理系统登录</p>
+
+            @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+            {
+                <div class="sa-alert sa-alert-danger">@Model.ErrorMessage</div>
+            }
+
+            <form method="post">
+                @Html.AntiForgeryToken()
+                <div class="sa-form-group">
+                    <label class="sa-form-label" for="username">用户名</label>
+                    <input id="username" name="Username" value="@Model.Username" class="sa-input" style="width:100%;" required autofocus placeholder="默认：admin" />
+                </div>
+                <div class="sa-form-group">
+                    <label class="sa-form-label" for="password">密码</label>
+                    <input id="password" name="Password" type="password" class="sa-input" style="width:100%;" required placeholder="默认：admin" />
+                </div>
+                <div class="sa-form-group" style="display:flex; align-items:center; gap:6px;">
+                    <input id="remember" name="RememberMe" type="checkbox" value="true" checked="@Model.RememberMe" />
+                    <label for="remember" style="font-size:13px; cursor:pointer;">记住登录状态</label>
+                </div>
+                <button type="submit" class="sa-btn sa-btn-primary" style="width:100%; padding:10px;">登 录</button>
+            </form>
+        </div>
+    </div>
+</body>
+</html>
