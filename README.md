@@ -36,25 +36,31 @@ dotnet run --project demo/Shashlik.Admin.Demo
 
 ### 1. 注册后台服务
 
-```csharp
-builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlite("Data Source=app.db"));
+主库 `Shashlik.Admin` 不假定具体数据库，按需引用 `Shashlik.Admin.Sqlite`、`Shashlik.Admin.MySql` 或 `Shashlik.Admin.PostgreSql` 即可：
 
-builder.Services.AddShashlikAdmin<AppDbContext>(options =>
+```csharp
+var connStr = builder.Configuration.GetConnectionString("Default")!;
+
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseSqlite(connStr));
+
+builder.Services.AddShashlikAdmin(options =>
 {
     options.RoutePrefix = "admin";
     options.Title = "My Admin";
     options.IframeTabs.Enabled = true;
     options.IframeTabs.ActionMode = IframeActionMode.Popup;
-});
-
-builder.Services.AddAdminResource<ProductResource>();
+})
+.UseSqlite(connStr)       // 或 .UseMySql(connStr) / .UsePostgreSql(connStr)
+.AddResource<ProductResource>();
 ```
 
 ### 2. 用纯 C# 定义一个业务管理页
 
+插件或业务模块只需引用 `Shashlik.Admin.Abstractions` 即可编写资源定义：
+
 ```csharp
-public class ProductResource : AdminResource<Product>
+public class ProductResource : AdminResource<Product, AppDbContext>
 {
     public override string Slug => "products";
     public override string Title => "商品管理";
@@ -83,9 +89,14 @@ public class ProductResource : AdminResource<Product>
 
 ```text
 Shashlik.Admin/
-├── src/Shashlik.Admin/         # 核心 Razor Class Library（RBAC、CRUD 引擎、Iframe-Tabs UI）
-├── demo/Shashlik.Admin.Demo/   # SQLite 演示站点（含 ProductResource 示例）
-└── docs/ROADMAP.md             # 对标 laravel-admin 的分阶段开发计划
+├── src/
+│   ├── Shashlik.Admin.Abstractions/  # 抽象库（接口、基类、实体模型、Builder、常量、枚举，供插件与各提供程序依赖）
+│   ├── Shashlik.Admin/               # 核心 Razor Class Library（RBAC、CRUD 引擎、Iframe-Tabs UI，无特定数据库依赖）
+│   ├── Shashlik.Admin.Sqlite/        # SQLite 数据库提供程序与 EF Core 迁移
+│   ├── Shashlik.Admin.MySql/         # MySQL (Pomelo) 数据库提供程序与 EF Core 迁移
+│   └── Shashlik.Admin.PostgreSql/    # PostgreSQL (Npgsql) 数据库提供程序与 EF Core 迁移
+├── demo/Shashlik.Admin.Demo/         # SQLite 演示站点（含 ProductResource 示例）
+└── docs/ROADMAP.md                   # 对标 laravel-admin 的分阶段开发计划
 ```
 
 ---

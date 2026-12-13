@@ -7,7 +7,7 @@ namespace Shashlik.Admin.Demo.Resources;
 /// <summary>
 /// 业务资源示例：只需写纯 C# 配置，无需编写任何 .cshtml 文件即可自动生成列表/新增/编辑/详情页
 /// </summary>
-public class ProductResource : AdminResource<Product>
+public class ProductResource : AdminResource<Product, DemoDbContext>
 {
     public override string Slug => "products";
     public override string Title => "商品管理";

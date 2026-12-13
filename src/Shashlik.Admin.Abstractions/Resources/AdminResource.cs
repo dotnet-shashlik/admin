@@ -7,64 +7,6 @@ using Shashlik.Admin.Builders;
 
 namespace Shashlik.Admin.Resources;
 
-public class GridQueryRequest
-{
-    public int Page { get; set; } = 1;
-    public int? PageSize { get; set; }
-    public string? Keyword { get; set; }
-    public string? SortBy { get; set; }
-    public bool SortDesc { get; set; }
-    public Dictionary<string, string?> Filters { get; set; } = new();
-}
-
-public class GridRowItem
-{
-    public string Key { get; set; } = string.Empty;
-    public object Entity { get; set; } = null!;
-    public List<(string Text, string? BadgeColor)> Cells { get; set; } = new();
-}
-
-public class PagedGridResult
-{
-    public List<GridColumnDefinition> Columns { get; set; } = new();
-    public List<GridFilterDefinition> Filters { get; set; } = new();
-    public List<GridRowItem> Rows { get; set; } = new();
-    public int TotalCount { get; set; }
-    public int Page { get; set; }
-    public int PageSize { get; set; }
-    public int TotalPages => PageSize > 0 ? (int)Math.Ceiling((double)TotalCount / PageSize) : 1;
-    public string? SortBy { get; set; }
-    public bool SortDesc { get; set; }
-    public bool HasSearchableColumns => Columns.Any(c => c.IsSearchable);
-}
-
-public class FormSaveResult
-{
-    public bool Success { get; set; }
-    public Dictionary<string, string> Errors { get; set; } = new();
-    public string? ErrorMessage { get; set; }
-    public string? SavedKey { get; set; }
-}
-
-public interface IAdminResource
-{
-    string Slug { get; }
-    string Title { get; }
-    string? Description { get; }
-    bool CanCreate { get; }
-    bool CanEdit { get; }
-    bool CanDelete { get; }
-    bool CanShow { get; }
-
-    Task<PagedGridResult> QueryGridAsync(IServiceProvider sp, GridQueryRequest request, int defaultPageSize);
-    Task<List<FormFieldDefinition>> GetFormFieldsAsync(IServiceProvider sp, bool isCreate);
-    Task<object?> FindByIdAsync(IServiceProvider sp, string id);
-    Task<List<(string Label, string Text, string? BadgeColor)>> GetDetailFieldsAsync(IServiceProvider sp, object entity);
-    Task<FormSaveResult> CreateAsync(IServiceProvider sp, Dictionary<string, string?> formValues);
-    Task<FormSaveResult> UpdateAsync(IServiceProvider sp, string id, Dictionary<string, string?> formValues);
-    Task<(bool Success, string? Error)> DeleteAsync(IServiceProvider sp, string id);
-}
-
 public abstract class AdminResource<TEntity> : IAdminResource where TEntity : class, new()
 {
     public abstract string Slug { get; }
@@ -79,7 +21,10 @@ public abstract class AdminResource<TEntity> : IAdminResource where TEntity : cl
     protected virtual void ConfigureForm(FormBuilder<TEntity> form) { }
     protected virtual void ConfigureShow(ShowBuilder<TEntity> show) { }
 
-    protected virtual IQueryable<TEntity> Query(ShashlikAdminDbContext db) => db.Set<TEntity>();
+    protected virtual DbContext ResolveDbContext(IServiceProvider sp)
+        => sp.GetRequiredService<ShashlikAdminDbContext>();
+
+    protected virtual IQueryable<TEntity> Query(DbContext db) => db.Set<TEntity>();
 
     protected virtual Task<string?> OnSavingAsync(IServiceProvider sp, TEntity entity, Dictionary<string, string?> formValues, bool isCreate)
         => Task.FromResult<string?>(null);
@@ -90,7 +35,7 @@ public abstract class AdminResource<TEntity> : IAdminResource where TEntity : cl
     protected virtual Task<string?> OnDeletingAsync(IServiceProvider sp, TEntity entity)
         => Task.FromResult<string?>(null);
 
-    private PropertyInfo GetKeyProperty(ShashlikAdminDbContext db)
+    private PropertyInfo GetKeyProperty(DbContext db)
     {
         var entityType = db.Model.FindEntityType(typeof(TEntity))
             ?? throw new InvalidOperationException($"Entity '{typeof(TEntity).Name}' is not registered in DbContext.");
@@ -121,7 +66,7 @@ public abstract class AdminResource<TEntity> : IAdminResource where TEntity : cl
 
     public async Task<PagedGridResult> QueryGridAsync(IServiceProvider sp, GridQueryRequest request, int defaultPageSize)
     {
-        var db = sp.GetRequiredService<ShashlikAdminDbContext>();
+        var db = ResolveDbContext(sp);
         var builder = new GridBuilder<TEntity>();
         ConfigureGrid(builder);
 
@@ -266,7 +211,7 @@ public abstract class AdminResource<TEntity> : IAdminResource where TEntity : cl
 
     public async Task<object?> FindByIdAsync(IServiceProvider sp, string id)
     {
-        var db = sp.GetRequiredService<ShashlikAdminDbContext>();
+        var db = ResolveDbContext(sp);
         var keyProp = GetKeyProperty(db);
         var typedKey = ConvertValue(id, keyProp.PropertyType);
         if (typedKey == null) return null;
@@ -301,7 +246,7 @@ public abstract class AdminResource<TEntity> : IAdminResource where TEntity : cl
 
     public async Task<FormSaveResult> CreateAsync(IServiceProvider sp, Dictionary<string, string?> formValues)
     {
-        var db = sp.GetRequiredService<ShashlikAdminDbContext>();
+        var db = ResolveDbContext(sp);
         var entity = new TEntity();
         var fields = await GetFormFieldsAsync(sp, isCreate: true);
         var errors = BindAndValidate(entity, fields, formValues);
@@ -326,7 +271,7 @@ public abstract class AdminResource<TEntity> : IAdminResource where TEntity : cl
 
     public async Task<FormSaveResult> UpdateAsync(IServiceProvider sp, string id, Dictionary<string, string?> formValues)
     {
-        var db = sp.GetRequiredService<ShashlikAdminDbContext>();
+        var db = ResolveDbContext(sp);
         var keyProp = GetKeyProperty(db);
         var typedKey = ConvertValue(id, keyProp.PropertyType);
         var entity = typedKey != null ? await db.Set<TEntity>().FindAsync(typedKey) : null;
@@ -356,7 +301,7 @@ public abstract class AdminResource<TEntity> : IAdminResource where TEntity : cl
 
     public async Task<(bool Success, string? Error)> DeleteAsync(IServiceProvider sp, string id)
     {
-        var db = sp.GetRequiredService<ShashlikAdminDbContext>();
+        var db = ResolveDbContext(sp);
         var keyProp = GetKeyProperty(db);
         var typedKey = ConvertValue(id, keyProp.PropertyType);
         var entity = typedKey != null ? await db.Set<TEntity>().FindAsync(typedKey) : null;
@@ -418,21 +363,17 @@ public abstract class AdminResource<TEntity> : IAdminResource where TEntity : cl
     }
 }
 
-public class AdminResourceRegistry
+/// <summary>
+/// 绑定指定业务 DbContext 的资源基类，便于业务库/插件与 ShashlikAdminDbContext 解耦
+/// </summary>
+public abstract class AdminResource<TEntity, TDbContext> : AdminResource<TEntity>
+    where TEntity : class, new()
+    where TDbContext : DbContext
 {
-    private readonly Dictionary<string, IAdminResource> _resources;
+    protected override DbContext ResolveDbContext(IServiceProvider sp)
+        => sp.GetRequiredService<TDbContext>();
 
-    public AdminResourceRegistry(IEnumerable<IAdminResource> resources)
-    {
-        _resources = new Dictionary<string, IAdminResource>(StringComparer.OrdinalIgnoreCase);
-        foreach (var resource in resources)
-        {
-            _resources[resource.Slug] = resource;
-        }
-    }
+    protected virtual IQueryable<TEntity> Query(TDbContext db) => db.Set<TEntity>();
 
-    public IAdminResource? Find(string slug)
-        => _resources.TryGetValue(slug, out var res) ? res : null;
-
-    public IReadOnlyCollection<IAdminResource> All => _resources.Values;
+    protected sealed override IQueryable<TEntity> Query(DbContext db) => Query((TDbContext)db);
 }

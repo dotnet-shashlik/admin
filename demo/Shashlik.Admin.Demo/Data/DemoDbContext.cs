@@ -1,6 +1,5 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.EntityFrameworkCore;
-using Shashlik.Admin;
 using Shashlik.Admin.Models;
 
 namespace Shashlik.Admin.Demo.Data;
@@ -29,11 +28,29 @@ public class Product : IHasCreatedTime, IHasUpdatedTime
     public DateTime UpdatedAt { get; set; }
 }
 
-public class DemoDbContext : ShashlikAdminDbContext
+public class DemoDbContext : DbContext
 {
     public DemoDbContext(DbContextOptions<DemoDbContext> options) : base(options)
     {
     }
 
     public DbSet<Product> Products => Set<Product>();
+
+    public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    {
+        var now = DateTime.Now;
+        foreach (var entry in ChangeTracker.Entries())
+        {
+            if (entry.State == EntityState.Added)
+            {
+                if (entry.Entity is IHasCreatedTime c && c.CreatedAt == default) c.CreatedAt = now;
+                if (entry.Entity is IHasUpdatedTime u) u.UpdatedAt = now;
+            }
+            else if (entry.State == EntityState.Modified && entry.Entity is IHasUpdatedTime u)
+            {
+                u.UpdatedAt = now;
+            }
+        }
+        return base.SaveChangesAsync(cancellationToken);
+    }
 }

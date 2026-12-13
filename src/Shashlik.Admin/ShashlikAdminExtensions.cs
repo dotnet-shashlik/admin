@@ -1,20 +1,35 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Mvc.ApplicationModels;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Shashlik.Admin.Database;
 using Shashlik.Admin.Resources;
 using Shashlik.Admin.Services;
 
 namespace Shashlik.Admin;
 
+internal sealed class ShashlikAdminBuilder : IShashlikAdminBuilder
+{
+    public ShashlikAdminBuilder(IServiceCollection services, ShashlikAdminOptions options)
+    {
+        Services = services;
+        Options = options;
+    }
+
+    public IServiceCollection Services { get; }
+    public ShashlikAdminOptions Options { get; }
+}
+
 public static class ShashlikAdminExtensions
 {
-    public const string PolicyName = "ShashlikAdminPolicy";
+    public const string PolicyName = ShashlikAdminConstants.PolicyName;
 
-    public static IServiceCollection AddShashlikAdmin<TContext>(
+    /// <summary>
+    /// 注册 Shashlik.Admin 核心服务（不假定任何具体数据库提供程序，请配合 UseSqlite / UseMySql / UsePostgreSql 等扩展使用）
+    /// </summary>
+    public static IShashlikAdminBuilder AddShashlikAdmin(
         this IServiceCollection services,
         Action<ShashlikAdminOptions>? configure = null)
-        where TContext : ShashlikAdminDbContext
     {
         var opts = new ShashlikAdminOptions();
         configure?.Invoke(opts);
@@ -31,9 +46,8 @@ public static class ShashlikAdminExtensions
             o.IframeTabs = opts.IframeTabs;
         });
 
-        services.AddScoped<ShashlikAdminDbContext>(sp => sp.GetRequiredService<TContext>());
-        services.AddScoped<IAdminAuthService, AdminAuthService>();
-        services.AddScoped<IAdminMenuService, AdminMenuService>();
+        services.TryAddScoped<IAdminAuthService, AdminAuthService>();
+        services.TryAddScoped<IAdminMenuService, AdminMenuService>();
 
         // 内置自举资源
         services.AddSingleton<IAdminResource, AdminUserResource>();
@@ -41,7 +55,8 @@ public static class ShashlikAdminExtensions
         services.AddSingleton<IAdminResource, AdminMenuResource>();
         services.AddSingleton<IAdminResource, AdminPermissionResource>();
         services.AddSingleton<IAdminResource, AdminOperationLogResource>();
-        services.AddSingleton<AdminResourceRegistry>();
+        services.TryAddSingleton<AdminResourceRegistry>();
+        services.TryAddSingleton<IAdminResourceRegistry>(sp => sp.GetRequiredService<AdminResourceRegistry>());
 
         services.AddAuthentication(options =>
         {
@@ -66,22 +81,28 @@ public static class ShashlikAdminExtensions
 
         services.AddRazorPages(razorOptions =>
         {
-            razorOptions.Conventions.AuthorizeAreaFolder(ShashlikAdminOptions.AreaName, "/", PolicyName);
-            razorOptions.Conventions.AllowAnonymousToAreaPage(ShashlikAdminOptions.AreaName, "/Login");
+            razorOptions.Conventions.AuthorizeAreaFolder(ShashlikAdminConstants.AreaName, "/", PolicyName);
+            razorOptions.Conventions.AllowAnonymousToAreaPage(ShashlikAdminConstants.AreaName, "/Login");
             razorOptions.Conventions.AddAreaFolderRouteModelConvention(
-                ShashlikAdminOptions.AreaName,
+                ShashlikAdminConstants.AreaName,
                 "/",
                 model => RewriteAdminRoutes(model, opts.NormalizedPrefix));
         });
 
-        return services;
+        return new ShashlikAdminBuilder(services, opts);
     }
 
-    public static IServiceCollection AddAdminResource<TResource>(this IServiceCollection services)
-        where TResource : class, IAdminResource
+    /// <summary>
+    /// 注册 Shashlik.Admin 并绑定自定义继承自 ShashlikAdminDbContext 的上下文
+    /// </summary>
+    public static IShashlikAdminBuilder AddShashlikAdmin<TContext>(
+        this IServiceCollection services,
+        Action<ShashlikAdminOptions>? configure = null)
+        where TContext : ShashlikAdminDbContext
     {
-        services.AddSingleton<IAdminResource, TResource>();
-        return services;
+        var builder = services.AddShashlikAdmin(configure);
+        services.AddScoped<ShashlikAdminDbContext>(sp => sp.GetRequiredService<TContext>());
+        return builder;
     }
 
     public static WebApplication UseShashlikAdmin(this WebApplication app)
@@ -95,11 +116,24 @@ public static class ShashlikAdminExtensions
         return app;
     }
 
-    public static async Task SeedShashlikAdminAsync(this WebApplication app)
+    /// <summary>
+    /// 执行数据库迁移（由已注册的数据库提供程序库实现）并初始化默认种子数据
+    /// </summary>
+    public static async Task SeedShashlikAdminAsync(this WebApplication app, CancellationToken cancellationToken = default)
     {
         using var scope = app.Services.CreateScope();
+        var migrator = scope.ServiceProvider.GetService<IAdminDatabaseMigrator>();
         var db = scope.ServiceProvider.GetRequiredService<ShashlikAdminDbContext>();
-        await db.Database.EnsureCreatedAsync();
+
+        if (migrator != null)
+        {
+            await migrator.MigrateAsync(cancellationToken);
+        }
+        else
+        {
+            await db.Database.EnsureCreatedAsync(cancellationToken);
+        }
+
         var auth = scope.ServiceProvider.GetRequiredService<IAdminAuthService>();
         await AdminSeeder.SeedAsync(db, auth);
     }

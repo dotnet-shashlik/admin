@@ -36,8 +36,8 @@ public class IframeTabsOptions
 
 public class ShashlikAdminOptions
 {
-    public const string AreaName = "ShashlikAdmin";
-    public const string DefaultAuthScheme = "ShashlikAdminCookie";
+    public const string AreaName = ShashlikAdminConstants.AreaName;
+    public const string DefaultAuthScheme = ShashlikAdminConstants.DefaultAuthScheme;
 
     /// <summary>后台路由前缀，默认 "admin"（对应 /admin）</summary>
     public string RoutePrefix { get; set; } = "admin";
@@ -63,5 +63,5 @@ public class ShashlikAdminOptions
     /// <summary>多标签页（iframe-tabs）配置</summary>
     public IframeTabsOptions IframeTabs { get; set; } = new();
 
-    internal string NormalizedPrefix => RoutePrefix.Trim('/');
+    public string NormalizedPrefix => RoutePrefix.Trim('/');
 }

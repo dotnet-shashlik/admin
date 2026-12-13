@@ -68,7 +68,7 @@ public class AdminUserResource : AdminResource<AdminUser>
 
     protected override Task<string?> OnDeletingAsync(IServiceProvider sp, AdminUser entity)
     {
-        if (entity.Username.Equals("admin", StringComparison.OrdinalIgnoreCase))
+        if (entity.Username.Equals(ShashlikAdminConstants.DefaultAdminUsername, StringComparison.OrdinalIgnoreCase))
         {
             return Task.FromResult<string?>("不能删除默认超级管理员账号");
         }

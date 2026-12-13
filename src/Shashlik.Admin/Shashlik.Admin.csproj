@@ -12,7 +12,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="8.0.22" />
+    <ProjectReference Include="..\Shashlik.Admin.Abstractions\Shashlik.Admin.Abstractions.csproj" />
   </ItemGroup>
 
 </Project>

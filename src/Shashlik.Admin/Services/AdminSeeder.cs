@@ -9,17 +9,17 @@ public static class AdminSeeder
     {
         if (!await db.AdminRoles.AnyAsync())
         {
-            var adminRole = new AdminRole { Name = "超级管理员", Slug = "administrator" };
+            var adminRole = new AdminRole { Name = "超级管理员", Slug = ShashlikAdminConstants.SuperAdminRoleSlug };
             db.AdminRoles.Add(adminRole);
             await db.SaveChangesAsync();
 
             var adminUser = new AdminUser
             {
-                Username = "admin",
+                Username = ShashlikAdminConstants.DefaultAdminUsername,
                 Name = "Administrator",
                 IsEnabled = true
             };
-            adminUser.PasswordHash = authService.HashPassword(adminUser, "admin");
+            adminUser.PasswordHash = authService.HashPassword(adminUser, ShashlikAdminConstants.DefaultAdminPassword);
             db.AdminUsers.Add(adminUser);
             await db.SaveChangesAsync();
 

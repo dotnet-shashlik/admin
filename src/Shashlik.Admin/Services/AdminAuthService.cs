@@ -8,14 +8,6 @@ using Shashlik.Admin.Models;
 
 namespace Shashlik.Admin.Services;
 
-public interface IAdminAuthService
-{
-    Task<(bool Success, string? Error)> SignInAsync(HttpContext httpContext, string username, string password, bool rememberMe);
-    Task SignOutAsync(HttpContext httpContext);
-    string HashPassword(AdminUser user, string plainPassword);
-    bool VerifyPassword(AdminUser user, string plainPassword);
-}
-
 public class AdminAuthService : IAdminAuthService
 {
     private readonly ShashlikAdminDbContext _db;
@@ -59,7 +51,7 @@ public class AdminAuthService : IAdminAuthService
         {
             new(ClaimTypes.NameIdentifier, user.Id.ToString()),
             new(ClaimTypes.Name, user.Username),
-            new("DisplayName", user.Name),
+            new(ShashlikAdminConstants.DisplayNameClaimType, user.Name),
         };
 
         foreach (var ru in user.RoleUsers)
