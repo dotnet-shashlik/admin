@@ -42,7 +42,8 @@ else
 {
     var currentPath = Context.Request.Path.Value?.TrimEnd('/') ?? "";
     var menuTree = await MenuService.GetMenuTreeAsync();
-    var displayName = User.FindFirst("DisplayName")?.Value ?? User.Identity?.Name ?? "Admin";
+    var displayName = User.FindFirst(ShashlikAdminConstants.DisplayNameClaimType)?.Value ?? User.Identity?.Name ?? "Admin";
+    var avatarUrl = User.FindFirst(ShashlikAdminConstants.AvatarClaimType)?.Value;
     var avatarChar = !string.IsNullOrEmpty(displayName) ? displayName[0].ToString().ToUpperInvariant() : "A";
 
     string BuildHref(string? uri)
@@ -104,8 +105,17 @@ else
                         <strong>@(ViewData["Title"] ?? "控制台")</strong>
                     </div>
                     <div class="sa-user-bar">
-                        <span class="sa-avatar">@avatarChar</span>
-                        <span><strong>@displayName</strong></span>
+                        <a class="sa-user-link" href="@prefix/profile" title="个人设置">
+                            @if (!string.IsNullOrWhiteSpace(avatarUrl))
+                            {
+                                <img class="sa-avatar-img" src="@avatarUrl" alt="@displayName" />
+                            }
+                            else
+                            {
+                                <span class="sa-avatar">@avatarChar</span>
+                            }
+                            <span><strong>@displayName</strong></span>
+                        </a>
                         <form method="post" action="@prefix/logout" style="margin:0;">
                             @Html.AntiForgeryToken()
                             <button type="submit" class="sa-btn sa-btn-sm">退出</button>

@@ -60,6 +60,12 @@ public class ShashlikAdminOptions
     /// <summary>是否自动记录后台操作日志</summary>
     public bool EnableOperationLog { get; set; } = true;
 
+    /// <summary>是否启用路由级 RBAC 权限拦截中间件（默认 true）</summary>
+    public bool EnablePermissionCheck { get; set; } = true;
+
+    /// <summary>额外免权限拦截的后台子路径（如 "custom-public*" 或 "/admin/custom-public*"）</summary>
+    public List<string> PermissionWhitelist { get; set; } = new();
+
     /// <summary>多标签页（iframe-tabs）配置</summary>
     public IframeTabsOptions IframeTabs { get; set; } = new();
 

@@ -1,0 +1,35 @@
+@page
+@model Shashlik.Admin.Areas.ShashlikAdmin.Pages.ForbiddenModel
+@inject IOptions<ShashlikAdminOptions> AdminOptions
+@{
+    ViewData["Title"] = "无权访问";
+    var prefix = "/" + AdminOptions.Value.NormalizedPrefix;
+    var isEmbed = HttpContext.Request.Query["_embed"] == "1";
+    var isPopup = HttpContext.Request.Query["_popup"] == "1";
+}
+
+<div class="sa-forbidden-wrap">
+    <div class="sa-forbidden-card">
+        <div class="sa-forbidden-code">403</div>
+        <h1 class="sa-forbidden-title">抱歉，您没有权限访问该页面</h1>
+        <p class="sa-forbidden-desc">
+            @if (!string.IsNullOrWhiteSpace(Model.DeniedPath))
+            {
+                <span>受限路径：<code>@Model.DeniedPath</code></span>
+                <br />
+            }
+            如需访问，请联系系统管理员为您的角色分配相应权限。
+        </p>
+        <div style="display:flex; justify-content:center; gap:10px;">
+            @if (isPopup)
+            {
+                <button type="button" class="sa-btn sa-btn-primary" onclick="window.top.ShashlikTabs.closePopup()">关闭窗口</button>
+            }
+            else
+            {
+                <button type="button" class="sa-btn" onclick="history.back()">返回上一页</button>
+                <a class="sa-btn sa-btn-primary" href="@prefix/dashboard@(isEmbed ? "?_embed=1" : "")">返回仪表盘</a>
+            }
+        </div>
+    </div>
+</div>

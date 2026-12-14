@@ -51,6 +51,11 @@ public interface IAdminResource
     bool CanDelete { get; }
     bool CanShow { get; }
 
+    Task<bool> CanCreateAsync(IServiceProvider sp) => Task.FromResult(CanCreate);
+    Task<bool> CanEditAsync(IServiceProvider sp) => Task.FromResult(CanEdit);
+    Task<bool> CanDeleteAsync(IServiceProvider sp) => Task.FromResult(CanDelete);
+    Task<bool> CanShowAsync(IServiceProvider sp) => Task.FromResult(CanShow);
+
     Task<PagedGridResult> QueryGridAsync(IServiceProvider sp, GridQueryRequest request, int defaultPageSize);
     Task<List<FormFieldDefinition>> GetFormFieldsAsync(IServiceProvider sp, bool isCreate);
     Task<object?> FindByIdAsync(IServiceProvider sp, string id);

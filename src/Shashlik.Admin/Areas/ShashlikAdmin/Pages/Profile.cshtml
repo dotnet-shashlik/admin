@@ -1,0 +1,93 @@
+@page
+@model Shashlik.Admin.Areas.ShashlikAdmin.Pages.ProfileModel
+@inject IOptions<ShashlikAdminOptions> AdminOptions
+@{
+    ViewData["Title"] = "个人设置";
+    var prefix = "/" + AdminOptions.Value.NormalizedPrefix;
+    var isEmbed = HttpContext.Request.Query["_embed"] == "1";
+    var avatarChar = !string.IsNullOrWhiteSpace(Model.Name)
+        ? Model.Name[0].ToString().ToUpperInvariant()
+        : (!string.IsNullOrWhiteSpace(Model.Username) ? Model.Username[0].ToString().ToUpperInvariant() : "A");
+}
+
+<div class="sa-page-header">
+    <div>
+        <h1 class="sa-page-title">个人设置</h1>
+        <p class="sa-page-desc">更新个人显示名称、头像与登录密码</p>
+    </div>
+</div>
+
+@if (!string.IsNullOrEmpty(Model.ErrorMessage))
+{
+    <div class="sa-alert sa-alert-danger">@Model.ErrorMessage</div>
+}
+
+<div class="sa-card">
+    <div class="sa-card-body">
+        <div class="sa-profile-header">
+            @if (!string.IsNullOrWhiteSpace(Model.Avatar))
+            {
+                <img id="sa-avatar-preview" class="sa-profile-avatar-lg" src="@Model.Avatar" alt="@Model.Name" />
+            }
+            else
+            {
+                <div id="sa-avatar-fallback" class="sa-profile-avatar-lg">@avatarChar</div>
+            }
+            <div>
+                <div style="font-size:17px; font-weight:600;">@Model.Name <span style="color:var(--sa-muted); font-size:13px; font-weight:400;">(@Model.Username)</span></div>
+                <div style="margin-top:6px; display:flex; gap:6px; flex-wrap:wrap;">
+                    @foreach (var role in Model.Roles)
+                    {
+                        <span class="sa-badge sa-badge-info">@role.Name</span>
+                    }
+                    @if (Model.Roles.Count == 0)
+                    {
+                        <span class="sa-badge sa-badge-secondary">未分配角色</span>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <form method="post" action="@prefix/profile@(isEmbed ? "?_embed=1" : "")">
+            @Html.AntiForgeryToken()
+
+            <div class="sa-form-group">
+                <label class="sa-form-label" for="profile_username">用户名</label>
+                <input id="profile_username" type="text" class="sa-input sa-form-control" value="@Model.Username" readonly disabled />
+            </div>
+
+            <div class="sa-form-group">
+                <label class="sa-form-label" for="profile_name">显示名称 <span class="req">*</span></label>
+                <input id="profile_name" name="Name" type="text" class="sa-input sa-form-control" value="@Model.Name" maxlength="128" required />
+            </div>
+
+            <div class="sa-form-group">
+                <label class="sa-form-label" for="profile_avatar">头像地址</label>
+                <input id="profile_avatar" name="Avatar" type="text" class="sa-input sa-form-control" value="@Model.Avatar" maxlength="256" placeholder="可选，输入图片 URL（留空使用首字母头像）" />
+                <div class="sa-form-help">支持 http(s):// 图片地址或站内相对路径</div>
+            </div>
+
+            <hr class="sa-section-divider" />
+            <div style="font-weight:600; margin-bottom:12px;">修改密码（不修改请全部留空）</div>
+
+            <div class="sa-form-group">
+                <label class="sa-form-label" for="profile_cur_pwd">当前密码</label>
+                <input id="profile_cur_pwd" name="CurrentPassword" type="password" class="sa-input sa-form-control" autocomplete="current-password" />
+            </div>
+
+            <div class="sa-form-group">
+                <label class="sa-form-label" for="profile_new_pwd">新密码</label>
+                <input id="profile_new_pwd" name="NewPassword" type="password" class="sa-input sa-form-control" autocomplete="new-password" placeholder="至少 6 位字符" />
+            </div>
+
+            <div class="sa-form-group">
+                <label class="sa-form-label" for="profile_confirm_pwd">确认新密码</label>
+                <input id="profile_confirm_pwd" name="ConfirmPassword" type="password" class="sa-input sa-form-control" autocomplete="new-password" />
+            </div>
+
+            <div style="display:flex; gap:10px; margin-top:20px;">
+                <button type="submit" class="sa-btn sa-btn-primary">保存修改</button>
+            </div>
+        </form>
+    </div>
+</div>

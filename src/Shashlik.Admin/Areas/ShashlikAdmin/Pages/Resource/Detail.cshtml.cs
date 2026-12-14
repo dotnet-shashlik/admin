@@ -21,7 +21,7 @@ public class DetailModel : PageModel
     {
         var res = _registry.Find(resource);
         if (res == null) return NotFound();
-        if (!res.CanShow) return Forbid();
+        if (!await res.CanShowAsync(HttpContext.RequestServices)) return Forbid();
 
         var entity = await res.FindByIdAsync(HttpContext.RequestServices, id);
         if (entity == null) return NotFound();

@@ -27,7 +27,7 @@ public class CreateModel : PageModel
     {
         var res = _registry.Find(resource);
         if (res == null) return NotFound();
-        if (!res.CanCreate) return Forbid();
+        if (!await res.CanCreateAsync(HttpContext.RequestServices)) return Forbid();
 
         AdminResource = res;
         Fields = await res.GetFormFieldsAsync(HttpContext.RequestServices, isCreate: true);
@@ -38,14 +38,25 @@ public class CreateModel : PageModel
     {
         var res = _registry.Find(resource);
         if (res == null) return NotFound();
-        if (!res.CanCreate) return Forbid();
+        if (!await res.CanCreateAsync(HttpContext.RequestServices)) return Forbid();
 
         AdminResource = res;
         Fields = await res.GetFormFieldsAsync(HttpContext.RequestServices, isCreate: true);
 
         foreach (var field in Fields)
         {
-            if (Request.Form.TryGetValue(field.Name, out var vals))
+            if (field.FieldType is FormFieldType.CheckboxGroup or FormFieldType.MultiSelect)
+            {
+                if (Request.Form.TryGetValue(field.Name, out var multiVals))
+                {
+                    Values[field.Name] = string.Join(",", multiVals.Where(v => !string.IsNullOrWhiteSpace(v)));
+                }
+                else
+                {
+                    Values[field.Name] = string.Empty;
+                }
+            }
+            else if (Request.Form.TryGetValue(field.Name, out var vals))
             {
                 // 对于 checkbox + hidden 的组合，取最后一个值（勾选时为 "true"，未勾选为 "false"）
                 Values[field.Name] = vals.LastOrDefault();

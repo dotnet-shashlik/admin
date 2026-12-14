@@ -12,6 +12,8 @@ public enum FormFieldType
     Decimal,
     Switch,
     Select,
+    MultiSelect,
+    CheckboxGroup,
     Date,
     DateTime,
     Hidden
@@ -33,6 +35,7 @@ public class FormFieldDefinition
     public string? DefaultValue { get; set; }
     public Dictionary<string, string> Options { get; set; } = new();
     public Func<IServiceProvider, Task<Dictionary<string, string>>>? AsyncOptionsProvider { get; set; }
+    public Func<IServiceProvider, object, Task<string?>>? AsyncValueProvider { get; set; }
 
     public string? GetStringValue(object? entity)
     {
@@ -69,6 +72,11 @@ public class FormFieldBuilder
     public FormFieldBuilder Options(Func<IServiceProvider, Task<Dictionary<string, string>>> provider)
     {
         _def.AsyncOptionsProvider = provider;
+        return this;
+    }
+    public FormFieldBuilder ValueProvider(Func<IServiceProvider, object, Task<string?>> provider)
+    {
+        _def.AsyncValueProvider = provider;
         return this;
     }
 }
@@ -113,6 +121,10 @@ public class FormBuilder<TEntity>
     public FormFieldBuilder Decimal<TProp>(Expression<Func<TEntity, TProp>> expr, string? label = null) => AddField(expr, label, FormFieldType.Decimal);
     public FormFieldBuilder Switch<TProp>(Expression<Func<TEntity, TProp>> expr, string? label = null) => AddField(expr, label, FormFieldType.Switch);
     public FormFieldBuilder Select<TProp>(Expression<Func<TEntity, TProp>> expr, string? label = null) => AddField(expr, label, FormFieldType.Select);
+    public FormFieldBuilder MultiSelect<TProp>(Expression<Func<TEntity, TProp>> expr, string? label = null) => AddField(expr, label, FormFieldType.MultiSelect);
+    public FormFieldBuilder MultiSelect(string name, string label) => AddVirtualField(name, label, FormFieldType.MultiSelect);
+    public FormFieldBuilder CheckboxGroup<TProp>(Expression<Func<TEntity, TProp>> expr, string? label = null) => AddField(expr, label, FormFieldType.CheckboxGroup);
+    public FormFieldBuilder CheckboxGroup(string name, string label) => AddVirtualField(name, label, FormFieldType.CheckboxGroup);
     public FormFieldBuilder Date<TProp>(Expression<Func<TEntity, TProp>> expr, string? label = null) => AddField(expr, label, FormFieldType.Date);
     public FormFieldBuilder DateTime<TProp>(Expression<Func<TEntity, TProp>> expr, string? label = null) => AddField(expr, label, FormFieldType.DateTime);
     public FormFieldBuilder Hidden<TProp>(Expression<Func<TEntity, TProp>> expr) => AddField(expr, null, FormFieldType.Hidden);

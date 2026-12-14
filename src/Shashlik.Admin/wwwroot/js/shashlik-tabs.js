@@ -67,8 +67,8 @@
       });
     });
 
-    // 侧边栏菜单点击 -> 打开 Tab
-    document.querySelectorAll('.sa-nav-item[data-tab-url]').forEach((item) => {
+    // 侧边栏菜单及顶栏快捷链接点击 -> 打开 Tab
+    document.querySelectorAll('[data-tab-url]').forEach((item) => {
       item.addEventListener('click', (e) => {
         e.preventDefault();
         const url = item.getAttribute('data-tab-url');

@@ -44,7 +44,7 @@
             <p class="sa-page-desc">@Model.AdminResource.Description</p>
         }
     </div>
-    @if (Model.AdminResource.CanCreate)
+    @if (Model.CanCreate)
     {
         <a class="sa-btn sa-btn-primary" href="@baseUrl/create"
            data-sa-action data-sa-title="新增 @Model.AdminResource.Title">+ 新增</a>
@@ -138,17 +138,17 @@
                             }
                             <td>
                                 <div class="sa-actions">
-                                    @if (Model.AdminResource.CanShow)
+                                    @if (Model.CanShow)
                                     {
                                         <a class="sa-btn sa-btn-sm" href="@baseUrl/detail/@row.Key"
                                            data-sa-action data-sa-title="@Model.AdminResource.Title 详情 #@row.Key">详情</a>
                                     }
-                                    @if (Model.AdminResource.CanEdit)
+                                    @if (Model.CanEdit)
                                     {
                                         <a class="sa-btn sa-btn-sm" href="@baseUrl/edit/@row.Key"
                                            data-sa-action data-sa-title="编辑 @Model.AdminResource.Title #@row.Key">编辑</a>
                                     }
-                                    @if (Model.AdminResource.CanDelete)
+                                    @if (Model.CanDelete)
                                     {
                                         <form method="post" action="@baseUrl?handler=Delete&id=@row.Key@embedSuffix" style="margin:0;"
                                               onsubmit="return confirm('确认删除这条记录吗？');">

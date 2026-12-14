@@ -66,6 +66,18 @@ static async Task SeedDemoDataAsync(WebApplication app)
         await adminDb.SaveChangesAsync();
     }
 
+    if (!await adminDb.AdminPermissions.AnyAsync(p => p.Slug == "products"))
+    {
+        adminDb.AdminPermissions.Add(new AdminPermission
+        {
+            Name = "商品管理",
+            Slug = "products",
+            HttpMethod = "",
+            HttpPath = "/admin/products*"
+        });
+        await adminDb.SaveChangesAsync();
+    }
+
     if (!await demoDb.Products.AnyAsync())
     {
         demoDb.Products.AddRange(

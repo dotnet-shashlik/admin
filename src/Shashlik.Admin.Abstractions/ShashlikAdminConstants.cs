@@ -12,5 +12,6 @@ public static class ShashlikAdminConstants
     public const string DefaultAdminUsername = "admin";
     public const string DefaultAdminPassword = "admin";
     public const string DisplayNameClaimType = "DisplayName";
+    public const string AvatarClaimType = "Avatar";
     public const string MigrationsHistoryTableName = "__ShashlikAdminMigrationsHistory";
 }

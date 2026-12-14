@@ -28,7 +28,7 @@ public class EditModel : PageModel
     {
         var res = _registry.Find(resource);
         if (res == null) return NotFound();
-        if (!res.CanEdit) return Forbid();
+        if (!await res.CanEditAsync(HttpContext.RequestServices)) return Forbid();
 
         var entity = await res.FindByIdAsync(HttpContext.RequestServices, id);
         if (entity == null) return NotFound();
@@ -38,7 +38,9 @@ public class EditModel : PageModel
         Fields = await res.GetFormFieldsAsync(HttpContext.RequestServices, isCreate: false);
         foreach (var field in Fields)
         {
-            Values[field.Name] = field.GetStringValue(entity);
+            Values[field.Name] = field.AsyncValueProvider != null
+                ? await field.AsyncValueProvider(HttpContext.RequestServices, entity)
+                : field.GetStringValue(entity);
         }
 
         return Page();
@@ -48,7 +50,7 @@ public class EditModel : PageModel
     {
         var res = _registry.Find(resource);
         if (res == null) return NotFound();
-        if (!res.CanEdit) return Forbid();
+        if (!await res.CanEditAsync(HttpContext.RequestServices)) return Forbid();
 
         AdminResource = res;
         RecordId = id;
@@ -56,7 +58,18 @@ public class EditModel : PageModel
 
         foreach (var field in Fields)
         {
-            if (Request.Form.TryGetValue(field.Name, out var vals))
+            if (field.FieldType is FormFieldType.CheckboxGroup or FormFieldType.MultiSelect)
+            {
+                if (Request.Form.TryGetValue(field.Name, out var multiVals))
+                {
+                    Values[field.Name] = string.Join(",", multiVals.Where(v => !string.IsNullOrWhiteSpace(v)));
+                }
+                else
+                {
+                    Values[field.Name] = string.Empty;
+                }
+            }
+            else if (Request.Form.TryGetValue(field.Name, out var vals))
             {
                 Values[field.Name] = vals.LastOrDefault();
             }

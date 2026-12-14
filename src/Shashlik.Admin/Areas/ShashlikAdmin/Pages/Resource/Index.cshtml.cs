@@ -20,6 +20,10 @@ public class IndexModel : PageModel
     public PagedGridResult Grid { get; private set; } = null!;
     public string? Keyword { get; private set; }
     public Dictionary<string, string?> FilterValues { get; private set; } = new();
+    public bool CanCreate { get; private set; }
+    public bool CanEdit { get; private set; }
+    public bool CanDelete { get; private set; }
+    public bool CanShow { get; private set; }
 
     public async Task<IActionResult> OnGetAsync(string resource, int page = 1, string? keyword = null, string? sortBy = null, bool sortDesc = false)
     {
@@ -28,6 +32,10 @@ public class IndexModel : PageModel
 
         AdminResource = res;
         Keyword = keyword;
+        CanCreate = await res.CanCreateAsync(HttpContext.RequestServices);
+        CanEdit = await res.CanEditAsync(HttpContext.RequestServices);
+        CanDelete = await res.CanDeleteAsync(HttpContext.RequestServices);
+        CanShow = await res.CanShowAsync(HttpContext.RequestServices);
 
         foreach (var kv in Request.Query)
         {
@@ -53,7 +61,7 @@ public class IndexModel : PageModel
     {
         var res = _registry.Find(resource);
         if (res == null) return NotFound();
-        if (!res.CanDelete) return Forbid();
+        if (!await res.CanDeleteAsync(HttpContext.RequestServices)) return Forbid();
 
         var (success, error) = await res.DeleteAsync(HttpContext.RequestServices, id);
         if (success)

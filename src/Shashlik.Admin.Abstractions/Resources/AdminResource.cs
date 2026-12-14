@@ -17,6 +17,11 @@ public abstract class AdminResource<TEntity> : IAdminResource where TEntity : cl
     public virtual bool CanDelete => true;
     public virtual bool CanShow => true;
 
+    public virtual Task<bool> CanCreateAsync(IServiceProvider sp) => Task.FromResult(CanCreate);
+    public virtual Task<bool> CanEditAsync(IServiceProvider sp) => Task.FromResult(CanEdit);
+    public virtual Task<bool> CanDeleteAsync(IServiceProvider sp) => Task.FromResult(CanDelete);
+    public virtual Task<bool> CanShowAsync(IServiceProvider sp) => Task.FromResult(CanShow);
+
     protected abstract void ConfigureGrid(GridBuilder<TEntity> grid);
     protected virtual void ConfigureForm(FormBuilder<TEntity> form) { }
     protected virtual void ConfigureShow(ShowBuilder<TEntity> show) { }
@@ -31,6 +36,9 @@ public abstract class AdminResource<TEntity> : IAdminResource where TEntity : cl
 
     protected virtual Task OnSavedAsync(IServiceProvider sp, TEntity entity, bool isCreate)
         => Task.CompletedTask;
+
+    protected virtual Task OnSavedAsync(IServiceProvider sp, TEntity entity, Dictionary<string, string?> formValues, bool isCreate)
+        => OnSavedAsync(sp, entity, isCreate);
 
     protected virtual Task<string?> OnDeletingAsync(IServiceProvider sp, TEntity entity)
         => Task.FromResult<string?>(null);
@@ -263,7 +271,7 @@ public abstract class AdminResource<TEntity> : IAdminResource where TEntity : cl
 
         db.Set<TEntity>().Add(entity);
         await db.SaveChangesAsync();
-        await OnSavedAsync(sp, entity, isCreate: true);
+        await OnSavedAsync(sp, entity, formValues, isCreate: true);
 
         var keyProp = GetKeyProperty(db);
         return new FormSaveResult { Success = true, SavedKey = keyProp.GetValue(entity)?.ToString() };
@@ -294,7 +302,7 @@ public abstract class AdminResource<TEntity> : IAdminResource where TEntity : cl
         }
 
         await db.SaveChangesAsync();
-        await OnSavedAsync(sp, entity, isCreate: false);
+        await OnSavedAsync(sp, entity, formValues, isCreate: false);
 
         return new FormSaveResult { Success = true, SavedKey = id };
     }

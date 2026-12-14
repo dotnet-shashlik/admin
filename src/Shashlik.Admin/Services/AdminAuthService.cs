@@ -47,20 +47,7 @@ public class AdminAuthService : IAdminAuthService
             return (false, "该账号已被禁用");
         }
 
-        var claims = new List<Claim>
-        {
-            new(ClaimTypes.NameIdentifier, user.Id.ToString()),
-            new(ClaimTypes.Name, user.Username),
-            new(ShashlikAdminConstants.DisplayNameClaimType, user.Name),
-        };
-
-        foreach (var ru in user.RoleUsers)
-        {
-            claims.Add(new Claim(ClaimTypes.Role, ru.Role.Slug));
-        }
-
-        var identity = new ClaimsIdentity(claims, _options.AuthScheme);
-        var principal = new ClaimsPrincipal(identity);
+        var principal = BuildPrincipal(user);
 
         await httpContext.SignInAsync(_options.AuthScheme, principal, new AuthenticationProperties
         {
@@ -71,6 +58,53 @@ public class AdminAuthService : IAdminAuthService
         return (true, null);
     }
 
+    public async Task RefreshSignInAsync(HttpContext httpContext, AdminUser user)
+    {
+        var reloaded = await _db.AdminUsers
+            .AsNoTracking()
+            .Include(x => x.RoleUsers)
+            .ThenInclude(x => x.Role)
+            .FirstOrDefaultAsync(x => x.Id == user.Id);
+
+        if (reloaded == null) return;
+
+        var existingAuth = await httpContext.AuthenticateAsync(_options.AuthScheme);
+        var props = existingAuth.Properties ?? new AuthenticationProperties
+        {
+            IsPersistent = false,
+            ExpiresUtc = DateTimeOffset.UtcNow.AddHours(8)
+        };
+
+        var principal = BuildPrincipal(reloaded);
+        await httpContext.SignInAsync(_options.AuthScheme, principal, props);
+    }
+
     public Task SignOutAsync(HttpContext httpContext)
         => httpContext.SignOutAsync(_options.AuthScheme);
+
+    private ClaimsPrincipal BuildPrincipal(AdminUser user)
+    {
+        var claims = new List<Claim>
+        {
+            new(ClaimTypes.NameIdentifier, user.Id.ToString()),
+            new(ClaimTypes.Name, user.Username),
+            new(ShashlikAdminConstants.DisplayNameClaimType, user.Name),
+        };
+
+        if (!string.IsNullOrWhiteSpace(user.Avatar))
+        {
+            claims.Add(new Claim(ShashlikAdminConstants.AvatarClaimType, user.Avatar));
+        }
+
+        foreach (var ru in user.RoleUsers)
+        {
+            if (ru.Role != null)
+            {
+                claims.Add(new Claim(ClaimTypes.Role, ru.Role.Slug));
+            }
+        }
+
+        var identity = new ClaimsIdentity(claims, _options.AuthScheme);
+        return new ClaimsPrincipal(identity);
+    }
 }

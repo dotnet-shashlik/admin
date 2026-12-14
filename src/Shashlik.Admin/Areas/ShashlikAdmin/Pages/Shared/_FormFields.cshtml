@@ -46,6 +46,50 @@
                         }
                     </select>
                     break;
+                case FormFieldType.MultiSelect:
+                {
+                    var selectedSet = val.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                        .ToHashSet(StringComparer.OrdinalIgnoreCase);
+                    <select id="field_@field.Name" name="@field.Name" class="sa-select sa-form-control" multiple size="6" disabled="@field.IsReadOnly">
+                        @foreach (var opt in field.Options)
+                        {
+                            <option value="@opt.Key" selected="@selectedSet.Contains(opt.Key)">@opt.Value</option>
+                        }
+                    </select>
+                    break;
+                }
+                case FormFieldType.CheckboxGroup:
+                {
+                    var selectedSet = val.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                        .ToHashSet(StringComparer.OrdinalIgnoreCase);
+                    var groupId = $"sa_cbg_{field.Name}";
+                    <div id="@groupId" class="sa-checkbox-group">
+                        @if (field.Options.Count > 3 && !field.IsReadOnly)
+                        {
+                            <div class="sa-checkbox-actions">
+                                <button type="button" class="sa-btn sa-btn-sm"
+                                        onclick="document.querySelectorAll('#@groupId input[type=checkbox]').forEach(c => c.checked = true)">全选</button>
+                                <button type="button" class="sa-btn sa-btn-sm"
+                                        onclick="document.querySelectorAll('#@groupId input[type=checkbox]').forEach(c => c.checked = false)">清空</button>
+                            </div>
+                        }
+                        <div class="sa-checkbox-grid">
+                            @foreach (var opt in field.Options)
+                            {
+                                var isOptChecked = selectedSet.Contains(opt.Key);
+                                <label class="sa-checkbox-item">
+                                    <input type="checkbox" name="@field.Name" value="@opt.Key" checked="@isOptChecked" disabled="@field.IsReadOnly" />
+                                    <span>@opt.Value</span>
+                                </label>
+                            }
+                            @if (field.Options.Count == 0)
+                            {
+                                <span style="color:var(--sa-muted); font-size:13px;">暂无可选项</span>
+                            }
+                        </div>
+                    </div>
+                    break;
+                }
                 case FormFieldType.Password:
                     <input id="field_@field.Name" name="@field.Name" type="password" class="sa-input sa-form-control"
                            placeholder="@field.Placeholder" autocomplete="new-password" readonly="@field.IsReadOnly" />

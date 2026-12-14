@@ -7,7 +7,8 @@
     var opts = AdminOptions.Value;
     var prefix = "/" + opts.NormalizedPrefix;
     var menuTree = await MenuService.GetMenuTreeAsync();
-    var displayName = User.FindFirst("DisplayName")?.Value ?? User.Identity?.Name ?? "Admin";
+    var displayName = User.FindFirst(ShashlikAdminConstants.DisplayNameClaimType)?.Value ?? User.Identity?.Name ?? "Admin";
+    var avatarUrl = User.FindFirst(ShashlikAdminConstants.AvatarClaimType)?.Value;
     var avatarChar = !string.IsNullOrEmpty(displayName) ? displayName[0].ToString().ToUpperInvariant() : "A";
 
     string BuildHref(string? uri)
@@ -84,8 +85,17 @@
                     <button type="button" class="sa-icon-btn" data-tab-cmd="fullscreen" title="全屏切换 (ESC退出)">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
                     </button>
-                    <span class="sa-avatar">@avatarChar</span>
-                    <span><strong>@displayName</strong></span>
+                    <a class="sa-user-link" href="@prefix/profile" data-tab-url="@prefix/profile" data-tab-title="个人设置" title="个人设置">
+                        @if (!string.IsNullOrWhiteSpace(avatarUrl))
+                        {
+                            <img class="sa-avatar-img" src="@avatarUrl" alt="@displayName" />
+                        }
+                        else
+                        {
+                            <span class="sa-avatar">@avatarChar</span>
+                        }
+                        <span><strong>@displayName</strong></span>
+                    </a>
                     <form method="post" action="@prefix/logout" style="margin:0;">
                         @Html.AntiForgeryToken()
                         <button type="submit" class="sa-btn sa-btn-sm">退出</button>

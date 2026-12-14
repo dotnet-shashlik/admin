@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.ApplicationModels;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 using Shashlik.Admin.Database;
 using Shashlik.Admin.Resources;
 using Shashlik.Admin.Services;
@@ -43,9 +45,13 @@ public static class ShashlikAdminExtensions
             o.AuthScheme = opts.AuthScheme;
             o.DefaultPageSize = opts.DefaultPageSize;
             o.EnableOperationLog = opts.EnableOperationLog;
+            o.EnablePermissionCheck = opts.EnablePermissionCheck;
+            o.PermissionWhitelist = opts.PermissionWhitelist;
             o.IframeTabs = opts.IframeTabs;
         });
 
+        services.AddHttpContextAccessor();
+        services.TryAddScoped<IAdminCurrentUser, AdminCurrentUser>();
         services.TryAddScoped<IAdminAuthService, AdminAuthService>();
         services.TryAddScoped<IAdminMenuService, AdminMenuService>();
 
@@ -66,7 +72,7 @@ public static class ShashlikAdminExtensions
             cookie.Cookie.Name = opts.CookieName;
             cookie.LoginPath = $"/{opts.NormalizedPrefix}/login";
             cookie.LogoutPath = $"/{opts.NormalizedPrefix}/logout";
-            cookie.AccessDeniedPath = $"/{opts.NormalizedPrefix}/login";
+            cookie.AccessDeniedPath = $"/{opts.NormalizedPrefix}/forbidden";
             cookie.SlidingExpiration = true;
         });
 
@@ -108,9 +114,26 @@ public static class ShashlikAdminExtensions
     public static WebApplication UseShashlikAdmin(this WebApplication app)
     {
         app.UseStaticFiles();
+        app.Use(async (context, next) =>
+        {
+            await next();
+            if (context.Response.StatusCode == StatusCodes.Status403Forbidden
+                && !context.Response.HasStarted
+                && context.Items.ContainsKey(AdminPermissionMiddleware.DeniedPathItemKey)
+                && !context.Items.ContainsKey(AdminPermissionMiddleware.ReExecuteFlagKey))
+            {
+                context.Items[AdminPermissionMiddleware.ReExecuteFlagKey] = true;
+                var opts = context.RequestServices.GetRequiredService<IOptions<ShashlikAdminOptions>>().Value;
+                context.SetEndpoint(null);
+                context.Request.Method = HttpMethods.Get;
+                context.Request.Path = $"/{opts.NormalizedPrefix}/forbidden";
+                await next();
+            }
+        });
         app.UseRouting();
         app.UseAuthentication();
         app.UseAuthorization();
+        app.UseMiddleware<AdminPermissionMiddleware>();
         app.UseMiddleware<AdminOperationLogMiddleware>();
         app.MapRazorPages();
         return app;
@@ -146,6 +169,8 @@ public static class ShashlikAdminExtensions
             ["/Dashboard"] = $"{prefix}/dashboard",
             ["/Login"] = $"{prefix}/login",
             ["/Logout"] = $"{prefix}/logout",
+            ["/Forbidden"] = $"{prefix}/forbidden",
+            ["/Profile"] = $"{prefix}/profile",
             ["/Resource/Index"] = $"{prefix}/{{resource}}",
             ["/Resource/Create"] = $"{prefix}/{{resource}}/create",
             ["/Resource/Edit"] = $"{prefix}/{{resource}}/edit/{{id}}",
