@@ -19,6 +19,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Shashlik.Admin.MySql", "src
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Shashlik.Admin.PostgreSql", "src\Shashlik.Admin.PostgreSql\Shashlik.Admin.PostgreSql.csproj", "{18415556-05CE-4A81-9721-610C6B63D4A0}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{0AB3BF05-4346-4AA6-1389-037BE0695223}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Shashlik.Admin.Tests", "tests\Shashlik.Admin.Tests\Shashlik.Admin.Tests.csproj", "{D23ED2F9-3D40-4AB7-ABC3-A5E930A40E7B}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -101,6 +105,18 @@ Global
 		{18415556-05CE-4A81-9721-610C6B63D4A0}.Release|x64.Build.0 = Release|Any CPU
 		{18415556-05CE-4A81-9721-610C6B63D4A0}.Release|x86.ActiveCfg = Release|Any CPU
 		{18415556-05CE-4A81-9721-610C6B63D4A0}.Release|x86.Build.0 = Release|Any CPU
+		{D23ED2F9-3D40-4AB7-ABC3-A5E930A40E7B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{D23ED2F9-3D40-4AB7-ABC3-A5E930A40E7B}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{D23ED2F9-3D40-4AB7-ABC3-A5E930A40E7B}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{D23ED2F9-3D40-4AB7-ABC3-A5E930A40E7B}.Debug|x64.Build.0 = Debug|Any CPU
+		{D23ED2F9-3D40-4AB7-ABC3-A5E930A40E7B}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{D23ED2F9-3D40-4AB7-ABC3-A5E930A40E7B}.Debug|x86.Build.0 = Debug|Any CPU
+		{D23ED2F9-3D40-4AB7-ABC3-A5E930A40E7B}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{D23ED2F9-3D40-4AB7-ABC3-A5E930A40E7B}.Release|Any CPU.Build.0 = Release|Any CPU
+		{D23ED2F9-3D40-4AB7-ABC3-A5E930A40E7B}.Release|x64.ActiveCfg = Release|Any CPU
+		{D23ED2F9-3D40-4AB7-ABC3-A5E930A40E7B}.Release|x64.Build.0 = Release|Any CPU
+		{D23ED2F9-3D40-4AB7-ABC3-A5E930A40E7B}.Release|x86.ActiveCfg = Release|Any CPU
+		{D23ED2F9-3D40-4AB7-ABC3-A5E930A40E7B}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -112,6 +128,7 @@ Global
 		{DCC289F5-756A-4667-90C4-5581FB4CD5A9} = {55499BF7-17A7-48A1-83BF-BD764DCD42FC}
 		{0BBA003D-0382-4C40-8D3D-D6A50ACBD675} = {55499BF7-17A7-48A1-83BF-BD764DCD42FC}
 		{18415556-05CE-4A81-9721-610C6B63D4A0} = {55499BF7-17A7-48A1-83BF-BD764DCD42FC}
+		{D23ED2F9-3D40-4AB7-ABC3-A5E930A40E7B} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {283A20EC-4489-43C8-AB72-A9DB2B367E2B}
